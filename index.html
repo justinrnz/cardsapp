@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cards">
+<meta name="theme-color" content="#EEF0F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --bg: #EEF0F3;
+  --surface: #FFFFFF;
+  --ink: #15181E;
+  --muted: #5D6470;
+  --line: #D6DAE0;
+  --accent: #1F5EFF;
+  --accent-ink: #FFFFFF;
+  --danger: #C62828;
+  --font: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1C1C1E;
+    --ink: #F2F3F5;
+    --muted: #9BA1AB;
+    --line: #2E2F33;
+    --accent: #4F7DFF;
+    --danger: #FF6B6B;
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: inherit; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-tap-highlight-color: transparent; }
+body { min-height: 100%; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Home ---------- */
+.top {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 20px 20px 12px; max-width: 720px; margin: 0 auto;
+}
+.top h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.icon-btn {
+  border: 0; background: var(--surface); width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.icon-btn svg { width: 20px; height: 20px; }
+
+.grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  padding: 8px 20px 120px; max-width: 720px; margin: 0 auto;
+}
+@media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+
+.card {
+  position: relative; aspect-ratio: 1.586; border: 0; border-radius: 14px;
+  padding: 12px 14px; text-align: left; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.12);
+  transition: transform .12s ease;
+}
+.card:active { transform: scale(.97); }
+.card .num { font-size: 13px; font-variant-numeric: tabular-nums; opacity: .75; align-self: flex-end; letter-spacing: .04em; }
+.card .name { font-size: 19px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.card .stripe { position: absolute; left: 14px; top: 14px; width: 26px; height: 18px; border-radius: 4px; background: currentColor; opacity: .18; }
+
+.empty { grid-column: 1 / -1; padding: 48px 8px; text-align: center; color: var(--muted); }
+.empty p { margin: 0 0 18px; font-size: 17px; line-height: 1.45; }
+
+.fab {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  border: 0; border-radius: 999px; padding: 15px 26px;
+  background: var(--ink); color: var(--bg); font-weight: 700; font-size: 17px;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.fab svg { width: 18px; height: 18px; }
+
+/* ---------- Sheets ---------- */
+.sheet {
+  position: fixed; inset: 0; z-index: 20; background: var(--bg);
+  display: none; flex-direction: column; overflow-y: auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.sheet.open { display: flex; animation: rise .2s ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet.open { animation: none; } .card { transition: none; } }
+
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; gap: 12px; }
+.bar h2 { margin: 0; font-size: 17px; font-weight: 700; flex: 1; text-align: center; }
+.text-btn { border: 0; background: none; color: var(--accent); font-size: 17px; padding: 8px 4px; min-width: 64px; }
+.text-btn.strong { font-weight: 700; }
+.text-btn:disabled { opacity: .35; }
+
+.body { padding: 8px 20px 32px; max-width: 560px; width: 100%; margin: 0 auto; }
+
+/* ---------- Barcode view (always white, for scanners) ---------- */
+#view { background: #FFFFFF; color: #000000; }
+#view .text-btn { color: #1F5EFF; }
+.view-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 20px 24px; gap: 18px; }
+.view-title { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; }
+.view-title .dot { width: 14px; height: 14px; border-radius: 50%; }
+.code-box { width: 100%; max-width: 520px; display: grid; place-items: center; }
+.code-box svg { width: 100%; height: auto; display: block; }
+.code-box.qr svg { width: min(78vw, 340px); }
+.big-num { border: 0; background: none; color: #000; font-size: 26px; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; padding: 4px 8px; }
+.big-num.long { font-size: 16px; letter-spacing: .02em; }
+.hint { color: #5D6470; font-size: 14px; text-align: center; margin: 0; line-height: 1.4; }
+.view-foot { display: flex; justify-content: center; padding: 0 20px 20px; }
+
+/* ---------- Forms ---------- */
+.field { margin-bottom: 20px; }
+.field label, .field .label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 6px 4px; }
+.input {
+  width: 100%; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 12px; padding: 13px 14px; font-size: 17px; appearance: none;
+}
+select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A919C' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+}
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { width: 38px; height: 38px; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+.preview { background: #fff; border-radius: 12px; padding: 14px; border: 1px solid var(--line); min-height: 60px; display: grid; place-items: center; }
+.preview svg { width: 100%; height: auto; max-height: 120px; }
+.preview.qr svg { width: 140px; }
+.preview .msg { color: #5D6470; font-size: 14px; text-align: center; }
+.warn { color: var(--danger); font-size: 14px; margin: 8px 4px 0; line-height: 1.4; }
+
+.btn {
+  display: block; width: 100%; border: 0; border-radius: 12px; padding: 15px;
+  font-size: 17px; font-weight: 600; background: var(--surface); color: var(--ink); text-align: center;
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--danger); }
+.btn + .btn { margin-top: 10px; }
+.group-gap { margin-top: 28px; }
+.note { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 10px 4px 0; }
+
+/* ---------- Scanner ---------- */
+.scan-wrap { position: relative; margin: 8px 20px 0; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 3 / 4; max-height: 60vh; }
+.scan-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; inset: 30% 10%; border: 3px solid rgba(255,255,255,.9); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+.scan-status { text-align: center; color: var(--muted); font-size: 15px; margin: 14px 20px; line-height: 1.4; min-height: 2.8em; }
+
+/* ---------- Toast & banner ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 15px;
+  z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+.banner { max-width: 680px; margin: 0 auto 8px; padding: 12px 14px; border-radius: 12px; background: var(--surface); color: var(--danger); font-size: 14px; line-height: 1.4; display: none; }
+.banner.show { display: block; }
+.banner-wrap { padding: 0 20px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Cards</h1>
+  <button class="icon-btn" id="openBackup" aria-label="Backup and restore">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+  </button>
+</header>
+<div class="banner-wrap"><div class="banner" id="banner" role="alert"></div></div>
+<main class="grid" id="grid"></main>
+
+<button class="fab" id="addBtn">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  Add card
+</button>
+
+<!-- Full-screen barcode -->
+<section class="sheet" id="view" aria-modal="true" role="dialog" aria-label="Card barcode">
+  <div class="bar">
+    <span style="min-width:64px"></span>
+    <h2></h2>
+    <button class="text-btn strong" data-close>Done</button>
+  </div>
+  <div class="view-main">
+    <div class="view-title"><span class="dot" id="viewDot"></span><span id="viewName"></span></div>
+    <div class="code-box" id="viewCode"></div>
+    <button class="big-num" id="viewNum" aria-label="Copy number"></button>
+    <p class="hint">Turn your screen brightness up if it won’t scan.</p>
+  </div>
+  <div class="view-foot"><button class="text-btn" id="viewEdit">Edit card</button></div>
+</section>
+
+<!-- Scanner -->
+<section class="sheet" id="scan" aria-modal="true" role="dialog" aria-label="Scan a card">
+  <div class="bar">
+    <button class="text-btn" data-close>Cancel</button>
+    <h2>Scan your card</h2>
+    <span style="min-width:64px"></span>
+  </div>
+  <div class="scan-wrap">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="scan-frame"></div>
+  </div>
+  <p class="scan-status" id="scanStatus">Point the camera at the barcode on your card.</p>
+  <div class="body" style="padding-top:0">
+    <label class="btn" for="photoInput" style="cursor:pointer">Choose a photo instead</label>
+    <input type="file" id="photoInput" accept="image/*" hidden>
+    <button class="btn" id="typeInstead">Type the number in</button>
+  </div>
+</section>
+
+<!-- Edit / add -->
+<section class="sheet" id="edit" aria-modal="true" role="dialog" aria-label="Card details">
+  <div class="bar">
+    <button class="text-btn" data-close>Cancel</button>
+    <h2 id="editTitle">New card</h2>
+    <button class="text-btn strong" id="saveBtn">Save</button>
+  </div>
+  <div class="body">
+    <div class="field">
+      <label for="fName">Name</label>
+      <input class="input" id="fName" placeholder="e.g. Gym, Tesco, Boots" autocomplete="off" maxlength="40">
+    </div>
+    <div class="field">
+      <label for="fNum">Card number</label>
+      <input class="input" id="fNum" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text">
+    </div>
+    <div class="field">
+      <label for="fFormat">Barcode type</label>
+      <select class="input" id="fFormat">
+        <option value="CODE128">Code 128 (most common)</option>
+        <option value="EAN13">EAN-13 (13 digits)</option>
+        <option value="EAN8">EAN-8 (8 digits)</option>
+        <option value="UPC">UPC-A (12 digits)</option>
+        <option value="UPCE">UPC-E (8 digits)</option>
+        <option value="CODE39">Code 39</option>
+        <option value="ITF">ITF (even number of digits)</option>
+        <option value="codabar">Codabar</option>
+        <option value="QR">QR code</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="label">Preview</span>
+      <div class="preview" id="preview"><span class="msg">Enter a number to see the barcode.</span></div>
+      <p class="warn" id="formatWarn" hidden></p>
+    </div>
+    <div class="field">
+      <span class="label" id="colourLabel">Colour</span>
+      <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="colourLabel"></div>
+    </div>
+    <div id="editExtras" class="group-gap" hidden>
+      <button class="btn" id="pinBtn">Move to top</button>
+      <button class="btn danger" id="deleteBtn">Delete card</button>
+    </div>
+  </div>
+</section>
+
+<!-- Backup -->
+<section class="sheet" id="backup" aria-modal="true" role="dialog" aria-label="Backup and restore">
+  <div class="bar">
+    <span style="min-width:64px"></span>
+    <h2>Backup</h2>
+    <button class="text-btn strong" data-close>Done</button>
+  </div>
+  <div class="body">
+    <p class="note" style="margin-top:0">Your cards live only on this phone. If you remove the app from your Home Screen, they’re deleted with it, so keep a backup in Files or Notes.</p>
+    <div class="group-gap">
+      <button class="btn primary" id="shareBackup">Save backup file</button>
+      <button class="btn" id="copyBackup">Copy backup as text</button>
+    </div>
+    <div class="group-gap">
+      <label class="btn" for="restoreFile" style="cursor:pointer">Restore from a file</label>
+      <input type="file" id="restoreFile" accept="application/json,.json,text/plain" hidden>
+    </div>
+    <div class="field group-gap">
+      <label for="pasteBox">Or paste backup text</label>
+      <textarea class="input" id="pasteBox" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    </div>
+    <button class="btn" id="restorePaste">Restore pasted backup</button>
+    <p class="note">Restoring adds the cards from the backup. Cards already on this phone stay, and any with the same entry are updated.</p>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/jsbarcode.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/zxing.min.js"></script>
+<script>
+(() => {
+  'use strict';
+  const KEY = 'loyalty-cards.v1';
+  const COLOURS = ['#E63946','#F4A261','#F2C14E','#2D6A4F','#2A9D8F','#3A86FF','#6A4C93','#FF70A6','#8D99AE','#1B1B1B'];
+  const FORMAT_NAMES = { CODE128:'Code 128', EAN13:'EAN-13', EAN8:'EAN-8', UPC:'UPC-A', UPCE:'UPC-E', CODE39:'Code 39', ITF:'ITF', codabar:'Codabar', QR:'QR code' };
+  const ZX_TO_FORMAT = { CODE_128:'CODE128', EAN_13:'EAN13', EAN_8:'EAN8', UPC_A:'UPC', UPC_E:'UPCE', CODE_39:'CODE39', ITF:'ITF', CODABAR:'codabar', QR_CODE:'QR' };
+
+  const $ = s => document.querySelector(s);
+  let cards = [];
+  let canSave = true;
+
+  /* ---------- Storage ---------- */
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('bad data');
+        cards = parsed.filter(validCard);
+      }
+    } catch (e) {
+      canSave = false;
+      showBanner('Your saved cards couldn’t be read, so changes won’t be saved right now. Restore a backup from the Backup screen to fix this.');
+    }
+  }
+  function save() {
+    if (!canSave) return;
+    try { localStorage.setItem(KEY, JSON.stringify(cards)); }
+    catch (e) { toast('Couldn’t save. Phone storage may be full.'); }
+  }
+  function validCard(c) {
+    return c && typeof c.id === 'string' && typeof c.name === 'string' && typeof c.number === 'string' && FORMAT_NAMES[c.format];
+  }
+  function showBanner(msg) { const b = $('#banner'); b.textContent = msg; b.classList.add('show'); }
+
+  /* ---------- Helpers ---------- */
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.62 ? '#15181E' : '#FFFFFF';
+  }
+  function maskNum(n) {
+    const clean = n.replace(/\s+/g, '');
+    return clean.length > 6 ? '•••• ' + clean.slice(-4) : clean;
+  }
+  function spaced(n) {
+    if (/\s/.test(n) || n.length > 20) return n;
+    return n.replace(/(.{4})(?=.)/g, '$1 ');
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  /* ---------- Barcode rendering ---------- */
+  // Returns true if the number is valid for the format and was drawn.
+  function drawCode(box, number, format, opts = {}) {
+    box.innerHTML = '';
+    box.classList.toggle('qr', format === 'QR');
+    if (!number) return false;
+    if (format === 'QR') {
+      try {
+        const qr = qrcode(0, 'M'); qr.addData(number); qr.make();
+        const n = qr.getModuleCount(), m = 4, size = n + m * 2;
+        let path = '';
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) path += `M${c + m} ${r + m}h1v1h-1z`;
+        box.innerHTML = `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+        return true;
+      } catch (e) { return false; }
+    }
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    let ok = false;
+    try {
+      JsBarcode(svg, number, {
+        format, displayValue: false, width: 2, height: opts.height || 90,
+        margin: 20, background: '#ffffff', lineColor: '#000000',
+        valid: v => { ok = v; }
+      });
+    } catch (e) { ok = false; }
+    if (!ok) return false;
+    const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.removeAttribute('width'); svg.removeAttribute('height'); svg.removeAttribute('style');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Barcode');
+    box.appendChild(svg);
+    return true;
+  }
+
+  /* ---------- Home grid ---------- */
+  function render() {
+    const grid = $('#grid');
+    grid.innerHTML = '';
+    if (!cards.length) {
+      grid.innerHTML = `<div class="empty"><p>Add the loyalty and membership cards you carry, and they’ll all be one tap away.</p></div>`;
+      return;
+    }
+    for (const c of cards) {
+      const b = document.createElement('button');
+      b.className = 'card';
+      b.style.background = c.color;
+      b.style.color = textOn(c.color);
+      b.setAttribute('aria-label', `Show ${c.name} barcode`);
+      b.innerHTML = `<span class="stripe"></span><span class="num"></span><span class="name"></span>`;
+      b.querySelector('.num').textContent = maskNum(c.number);
+      b.querySelector('.name').textContent = c.name;
+      b.addEventListener('click', () => openView(c.id));
+      grid.appendChild(b);
+    }
+  }
+
+  /* ---------- Sheets ---------- */
+  function openSheet(id) { $('#' + id).classList.add('open'); $('#' + id).scrollTop = 0; }
+  function closeSheet(id) {
+    $('#' + id).classList.remove('open');
+    if (id === 'view') releaseWake();
+    if (id === 'scan') stopScan();
+  }
+  document.querySelectorAll('[data-close]').forEach(btn =>
+    btn.addEventListener('click', () => closeSheet(btn.closest('.sheet').id)));
+
+  /* ---------- View card ---------- */
+  let viewing = null;
+  function openView(id) {
+    const c = cards.find(x => x.id === id); if (!c) return;
+    viewing = c.id;
+    $('#viewName').textContent = c.name;
+    $('#viewDot').style.background = c.color;
+    $('#viewNum').textContent = spaced(c.number);
+    $('#viewNum').classList.toggle('long', c.number.length > 20);
+    const ok = drawCode($('#viewCode'), c.number, c.format, { height: 110 });
+    if (!ok) $('#viewCode').innerHTML = `<p class="hint">This number doesn’t fit the ${FORMAT_NAMES[c.format]} format. Edit the card to fix it.</p>`;
+    openSheet('view');
+    requestWake();
+  }
+  $('#viewNum').addEventListener('click', async () => {
+    const c = cards.find(x => x.id === viewing); if (!c) return;
+    try { await navigator.clipboard.writeText(c.number); toast('Number copied'); } catch (e) {}
+  });
+  $('#viewEdit').addEventListener('click', () => { const id = viewing; closeSheet('view'); openEdit(id); });
+
+  // Keep the screen awake while a barcode is showing.
+  let wakeLock = null;
+  async function requestWake() {
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  function releaseWake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('#view').classList.contains('open')) requestWake();
+  });
+
+  /* ---------- Edit / add ---------- */
+  let editing = null;      // card id, or null for new
+  let chosenColour = COLOURS[5];
+  let deleteArmed = false;
+
+  function buildSwatches() {
+    const wrap = $('#swatches'); wrap.innerHTML = '';
+    COLOURS.forEach((col, i) => {
+      const s = document.createElement('button');
+      s.className = 'swatch'; s.style.background = col;
+      s.setAttribute('role', 'radio'); s.setAttribute('aria-label', 'Colour ' + (i + 1));
+      s.setAttribute('aria-checked', String(col === chosenColour));
+      s.addEventListener('click', () => { chosenColour = col; buildSwatches(); });
+      wrap.appendChild(s);
+    });
+  }
+  function updatePreview() {
+    const num = $('#fNum').value.trim(), fmt = $('#fFormat').value;
+    const warn = $('#formatWarn');
+    if (!num) {
+      $('#preview').classList.remove('qr');
+      $('#preview').innerHTML = '<span class="msg">Enter a number to see the barcode.</span>';
+      warn.hidden = true; return false;
+    }
+    const ok = drawCode($('#preview'), num, fmt, { height: 70 });
+    if (!ok) {
+      $('#preview').innerHTML = '<span class="msg">No preview yet.</span>';
+      warn.textContent = `This number doesn’t fit the ${FORMAT_NAMES[fmt]} format. Check the digits, or choose Code 128, which accepts any letters and numbers.`;
+      warn.hidden = false;
+    } else warn.hidden = true;
+    return ok;
+  }
+  function updateSave() {
+    $('#saveBtn').disabled = !($('#fName').value.trim() && $('#fNum').value.trim());
+  }
+  function openEdit(id, prefill = {}) {
+    editing = id || null;
+    deleteArmed = false;
+    $('#deleteBtn').textContent = 'Delete card';
+    const c = id ? cards.find(x => x.id === id) : null;
+    $('#editTitle').textContent = c ? 'Edit card' : 'New card';
+    $('#fName').value = c ? c.name : (prefill.name || '');
+    $('#fNum').value = c ? c.number : (prefill.number || '');
+    $('#fFormat').value = c ? c.format : (prefill.format || 'CODE128');
+    chosenColour = c ? c.color : COLOURS[cards.length % COLOURS.length];
+    $('#editExtras').hidden = !c;
+    buildSwatches(); updatePreview(); updateSave();
+    openSheet('edit');
+    if (!c) setTimeout(() => $('#fName').focus(), 250);
+  }
+  $('#fNum').addEventListener('input', () => { updatePreview(); updateSave(); });
+  $('#fName').addEventListener('input', updateSave);
+  $('#fFormat').addEventListener('change', updatePreview);
+
+  $('#saveBtn').addEventListener('click', () => {
+    const name = $('#fName').value.trim(), number = $('#fNum').value.trim(), format = $('#fFormat').value;
+    if (!name || !number) return;
+    if (!updatePreview()) { toast('Fix the number or barcode type first'); return; }
+    if (editing) {
+      const c = cards.find(x => x.id === editing);
+      Object.assign(c, { name, number, format, color: chosenColour });
+    } else {
+      cards.push({ id: uid(), name, number, format, color: chosenColour });
+    }
+    save(); render(); closeSheet('edit');
+    toast(editing ? 'Card saved' : 'Card added');
+  });
+  $('#pinBtn').addEventListener('click', () => {
+    const i = cards.findIndex(x => x.id === editing); if (i < 0) return;
+    cards.unshift(cards.splice(i, 1)[0]);
+    save(); render(); closeSheet('edit'); toast('Moved to top');
+  });
+  $('#deleteBtn').addEventListener('click', () => {
+    if (!deleteArmed) { deleteArmed = true; $('#deleteBtn').textContent = 'Tap again to delete'; return; }
+    cards = cards.filter(x => x.id !== editing);
+    save(); render(); closeSheet('edit'); toast('Card deleted');
+  });
+
+  /* ---------- Scanning ---------- */
+  function makeHints() {
+    const hints = new Map();
+    const F = ZXing.BarcodeFormat;
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,
+      [F.CODE_128, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_39, F.ITF, F.CODABAR, F.QR_CODE]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    return hints;
+  }
+  let reader = null;
+  function stopScan() { try { reader && reader.reset(); } catch (e) {} reader = null; }
+
+  function handleResult(result) {
+    const zxName = ZXing.BarcodeFormat[result.getBarcodeFormat()];
+    const format = ZX_TO_FORMAT[zxName];
+    stopScan(); closeSheet('scan');
+    if (!format) {
+      openEdit(null, { number: result.getText(), format: 'CODE128' });
+      toast('Unusual barcode type. Check the preview.');
+      return;
+    }
+    openEdit(null, { number: result.getText(), format });
+    toast('Found ' + FORMAT_NAMES[format]);
+  }
+
+  function startScan() {
+    openSheet('scan');
+    const status = $('#scanStatus');
+    status.textContent = 'Point the camera at the barcode on your card.';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.textContent = 'The camera isn’t available here. Choose a photo or type the number in.';
+      return;
+    }
+    reader = new ZXing.BrowserMultiFormatReader(makeHints(), 300);
+    reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, $('#video'), (result) => {
+      if (result) handleResult(result);
+    }).catch(err => {
+      status.textContent = err && err.name === 'NotAllowedError'
+        ? 'Camera access is off. Allow it in Settings › Safari › Camera, or choose a photo instead.'
+        : 'The camera couldn’t start. Choose a photo or type the number in.';
+    });
+  }
+
+  $('#photoInput').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    const status = $('#scanStatus');
+    status.textContent = 'Reading the photo…';
+    const url = URL.createObjectURL(file);
+    try {
+      const r = new ZXing.BrowserMultiFormatReader(makeHints());
+      const result = await r.decodeFromImageUrl(url);
+      handleResult(result);
+    } catch (err) {
+      status.textContent = 'No barcode found in that photo. Try a closer, sharper shot, or type the number in.';
+    } finally { URL.revokeObjectURL(url); }
+  });
+  $('#typeInstead').addEventListener('click', () => { closeSheet('scan'); openEdit(null); });
+  $('#addBtn').addEventListener('click', startScan);
+
+  /* ---------- Backup ---------- */
+  const backupText = () => JSON.stringify({ app: 'cards', version: 1, cards }, null, 1);
+  $('#openBackup').addEventListener('click', () => openSheet('backup'));
+
+  $('#shareBackup').addEventListener('click', async () => {
+    if (!cards.length) { toast('Add a card first'); return; }
+    const name = 'cards-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    const file = new File([backupText()], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Cards backup' });
+        return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $('#copyBackup').addEventListener('click', async () => {
+    if (!cards.length) { toast('Add a card first'); return; }
+    try { await navigator.clipboard.writeText(backupText()); toast('Backup copied'); }
+    catch (e) { $('#pasteBox').value = backupText(); $('#pasteBox').select(); toast('Select and copy the text below'); }
+  });
+
+  function restore(text) {
+    let incoming;
+    try {
+      const data = JSON.parse(text);
+      incoming = Array.isArray(data) ? data : data.cards;
+      if (!Array.isArray(incoming)) throw new Error();
+    } catch (e) { toast('That isn’t a Cards backup'); return; }
+    const good = incoming.filter(validCard);
+    if (!good.length) { toast('No cards found in that backup'); return; }
+    for (const c of good) {
+      const i = cards.findIndex(x => x.id === c.id);
+      const clean = { id: c.id, name: c.name, number: c.number, format: c.format, color: COLOURS.includes(c.color) ? c.color : COLOURS[5] };
+      if (i >= 0) cards[i] = clean; else cards.push(clean);
+    }
+    canSave = true; $('#banner').classList.remove('show');
+    save(); render(); closeSheet('backup');
+    toast(`Restored ${good.length} card${good.length === 1 ? '' : 's'}`);
+  }
+  $('#restoreFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (f) restore(await f.text());
+  });
+  $('#restorePaste').addEventListener('click', () => {
+    const t = $('#pasteBox').value.trim();
+    if (t) restore(t); else toast('Paste your backup text first');
+  });
+
+  /* ---------- Start ---------- */
+  load(); render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
